@@ -1,0 +1,66 @@
+PS C:\Work\docker\gp> docker ps
+CONTAINER ID   IMAGE     COMMAND   CREATED   STATUS    PORTS     NAMES
+PS C:\Work\docker\gp> docker pull docker.io/vldbuk/gpdb_demo_repo:gpdb_demo
+gpdb_demo: Pulling from vldbuk/gpdb_demo_repo
+a1d0c7532777: Pull complete
+815792ab1e4e: Pull complete
+d6e79fdafdbe: Pull complete
+3f38125892ad: Pull complete
+fddff710ed2e: Pull complete
+Digest: sha256:2c23f5905e3243c2cbf0c520aae24d51f5554f5be41786f2e5d7da1da379fd4b
+Status: Downloaded newer image for vldbuk/gpdb_demo_repo:gpdb_demo
+docker.io/vldbuk/gpdb_demo_repo:gpdb_demo
+PS C:\Work\docker\gp> docker images
+REPOSITORY              TAG            IMAGE ID       CREATED         SIZE  
+postgres                13             3586ae83b833   3 weeks ago     438MB 
+redis                   7.2-bookworm   3bd16f9c2821   4 weeks ago     117MB 
+apache/airflow          2.10.0         1862862d8cca   14 months ago   1.44GB
+vldbuk/gpdb_demo_repo   gpdb_demo      facc3ea69a2e   3 years ago     1.47GB
+PS C:\Work\docker\gp> docker run -ti -d --privileged=true -p 5432:5432 docker.io/vldbuk/gpdb_demo_repo:gpdb_demo "/usr/lib/systemd/systemd"
+322217becec62863724cd170f4ceeafc5429e85950adba3302719ae9a415cb3e
+PS C:\Work\docker\gp> docker ps
+CONTAINER ID   IMAGE                             COMMAND                  CREATED          STATUS          PORTS                                       NAMES
+322217becec6   vldbuk/gpdb_demo_repo:gpdb_demo   "/usr/lib/systemd/sy…"   18 seconds ago   Up 16 seconds   0.0.0.0:5432->5432/tcp, :::5432->5432/tcp   wizardly_albattani
+PS C:\Work\docker\gp> docker exec -it 322217becec6  bash 
+[root@322217becec6 /]# su gpadmin
+[gpadmin@322217becec6 /]$ gpstart -qa
+[gpadmin@322217becec6 /]$ psql -d demo
+psql (9.4.26)        
+Type "help" for help.
+
+demo=# \l
+                               List of databases
+   Name    |  Owner  | Encoding |  Collate   |   Ctype    |  Access privileges
+-----------+---------+----------+------------+------------+---------------------
+ demo      | gpadmin | UTF8     | en_GB.utf8 | en_GB.utf8 |
+ postgres  | gpadmin | UTF8     | en_GB.utf8 | en_GB.utf8 |
+ template0 | gpadmin | UTF8     | en_GB.utf8 | en_GB.utf8 | =c/gpadmin         +
+           |         |          |            |            | gpadmin=CTc/gpadmin
+ template1 | gpadmin | UTF8     | en_GB.utf8 | en_GB.utf8 | =c/gpadmin         +
+           |         |          |            |            | gpadmin=CTc/gpadmin
+(4 rows)
+
+demo=# select now();
+              now
+-------------------------------
+ 2025-11-07 04:49:33.777319+00
+(1 row)
+
+demo=# select version();
+                                                                                                                    version
+
+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ PostgreSQL 9.4.26 (Greenplum Database 6.21.0 build commit:d0087e3b24c54d203ca8bb315559205f13cd6393 Open Source) on x86_64-unknown-linux-gnu, compiled by gcc (GCC) 8.5.0 20210514 (Red Hat 8.5.0-10), 64-bit compiled on Jun 10 2022 02:01:54
+(1 row)
+
+demo=# select * from gp_segment_configuration order by hostname;
+ dbid | content | role | preferred_role | mode | status | port | hostname  |  address  |        datadir
+------+---------+------+----------------+------+--------+------+-----------+-----------+------------------------
+    1 |      -1 | p    | p              | n    | u      | 5432 | localhost | localhost | /gpdb/gpmaster/gpseg-1
+    2 |       0 | p    | p              | n    | u      | 6000 | localhost | localhost | /gpdb/gpdata1/gpseg0
+    3 |       1 | p    | p              | n    | u      | 6001 | localhost | localhost | /gpdb/gpdata2/gpseg1
+    4 |       2 | p    | p              | n    | u      | 6002 | localhost | localhost | /gpdb/gpdata3/gpseg2
+    5 |       3 | p    | p              | n    | u      | 6003 | localhost | localhost | /gpdb/gpdata4/gpseg3
+(5 rows)
+
+demo=#
